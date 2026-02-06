@@ -76,8 +76,7 @@ class BleTalkApp : Application() {
         audioCapturer = AudioCapturer()
         audioPlayer = AudioPlayer()
         audioPipeline = AudioPipeline(audioCapturer, audioPlayer, opusCodec, socketManager)
-        val forwarderCodec = OpusCodec()
-        audioForwarder = AudioForwarder(forwarderCodec, socketManager, peerRegistry)
+        audioForwarder = AudioForwarder(audioPlayer, socketManager, peerRegistry)
         audioPipeline.audioForwarder = audioForwarder
 
         // Link quality

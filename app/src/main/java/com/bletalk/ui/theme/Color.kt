@@ -2,18 +2,30 @@ package com.bletalk.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Blue500 = Color(0xFF2196F3)
-val Blue700 = Color(0xFF1976D2)
-val Blue200 = Color(0xFF90CAF9)
-val Green500 = Color(0xFF4CAF50)
-val Green700 = Color(0xFF388E3C)
-val Orange500 = Color(0xFFFF9800)
-val Red500 = Color(0xFFF44336)
-val Grey100 = Color(0xFFF5F5F5)
-val Grey300 = Color(0xFFE0E0E0)
-val Grey800 = Color(0xFF424242)
-val Grey900 = Color(0xFF212121)
+// Primary — vibrant mint/teal
+val Mint400 = Color(0xFF00E5A0)
+val Mint500 = Color(0xFF00C98C)
+val Mint700 = Color(0xFF00A674)
+val Mint900 = Color(0xFF0D3D2E)
 
-val DarkBackground = Color(0xFF121212)
-val DarkSurface = Color(0xFF1E1E1E)
-val DarkCard = Color(0xFF2C2C2C)
+// Secondary — soft violet
+val Violet400 = Color(0xFF9D7CFF)
+val Violet700 = Color(0xFF6B4EC9)
+
+// Accents
+val Amber400 = Color(0xFFFBBF24)
+val Rose400 = Color(0xFFFB7185)
+val Sky400 = Color(0xFF38BDF8)
+
+// Neutrals
+val Neutral50 = Color(0xFFF0F1F3)
+val Neutral200 = Color(0xFFCDD0D5)
+val Neutral400 = Color(0xFF9AA0A6)
+val Neutral600 = Color(0xFF5F6368)
+val Neutral800 = Color(0xFF2A2D33)
+
+// Dark surfaces
+val DarkBg = Color(0xFF0F1115)
+val DarkSurface1 = Color(0xFF1A1D23)
+val DarkSurface2 = Color(0xFF22262E)
+val DarkSurface3 = Color(0xFF2C3039)

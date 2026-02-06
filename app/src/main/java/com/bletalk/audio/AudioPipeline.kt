@@ -73,12 +73,14 @@ class AudioPipeline(
             }
         }
 
-        // Receive → decode → play
-        receiveJob = scope.launch {
-            socketManager.udpSocket.incomingPackets.collect { packet ->
-                if (packet.senderId != selfRiderId) {
-                    val pcm = codec.decode(packet.data)
-                    player.enqueue(pcm)
+        // Receive → decode → play (spoke only; hub playback is handled by AudioForwarder)
+        if (!isHub) {
+            receiveJob = scope.launch {
+                socketManager.udpSocket.incomingPackets.collect { packet ->
+                    if (packet.senderId != selfRiderId) {
+                        val pcm = codec.decode(packet.data)
+                        player.enqueue(packet.sequence, pcm)
+                    }
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.bletalk.hub
 
 import android.util.Log
+import com.bletalk.audio.AudioPlayer
 import com.bletalk.audio.OpusCodec
 import com.bletalk.wifi.AudioPacket
 import com.bletalk.wifi.SocketManager
@@ -12,11 +13,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Hub audio forwarder: receives audio from all spokes,
- * creates per-destination mixes (everyone hears everyone except themselves),
- * re-encodes and sends.
+ * forwards raw opus bytes to other spokes (no transcode),
+ * decodes for hub's local playback.
  */
 class AudioForwarder(
-    private val codec: OpusCodec,
+    private val audioPlayer: AudioPlayer,
     private val socketManager: SocketManager,
     private val peerRegistry: PeerRegistry
 ) {
@@ -28,11 +29,8 @@ class AudioForwarder(
     private val scope = CoroutineScope(Dispatchers.IO)
     private var forwardJob: Job? = null
 
-    // Per-sender decoder
+    // Per-sender decoder — only used for hub's local playback
     private val decoders = mutableMapOf<Int, OpusCodec>()
-
-    // Accumulate decoded PCM per frame window
-    private val pendingPcm = mutableMapOf<Int, ShortArray>()
 
     fun start(hubRiderId: Int) {
         forwardJob = scope.launch {
@@ -46,59 +44,48 @@ class AudioForwarder(
     private fun handleIncomingPacket(packet: AudioPacket, hubRiderId: Int) {
         val senderId = packet.senderId
 
-        // Get or create decoder for this sender
+        // Learn the sender's IP address from the packet
+        packet.senderAddress?.let { addr ->
+            peerRegistry.updatePeerAddress(senderId, addr)
+        }
+
+        // 1. Forward raw opus bytes to all other spokes (no decode/re-encode!)
+        val allPeerIds = peerRegistry.getAllPeerIds()
+        for (destId in allPeerIds) {
+            if (destId == senderId || destId == hubRiderId) continue
+            val destPeer = peerRegistry.peers.value[destId] ?: continue
+            val destAddr = destPeer.address ?: continue
+            // Non-blocking send
+            scope.launch {
+                socketManager.udpSocket.sendAudioPacket(
+                    packet.data, senderId, destAddr, WifiDirectManager.UDP_PORT
+                )
+            }
+        }
+
+        // 2. Decode for hub's local playback
         val decoder = decoders.getOrPut(senderId) {
             OpusCodec().also { it.init() }
         }
-
-        // Decode incoming audio
         val pcm = decoder.decode(packet.data)
-
-        // Get all peers including hub's own audio
-        val allPeerIds = peerRegistry.getAllPeerIds() + hubRiderId
-
-        // For each destination (except the sender), create a mix and send
-        for (destId in allPeerIds) {
-            if (destId == senderId) continue
-
-            // For simple 2-user case, just forward decoded/re-encoded audio
-            // For multi-user, we'd collect all pending and mix
-            val destPeer = peerRegistry.peers.value[destId] ?: continue
-            val destAddr = destPeer.address ?: continue
-
-            // Mix: for now, just forward the single stream
-            // Full mixing happens when we have multiple simultaneous senders
-            val mixed = pcm.copyOf()
-            val encoded = codec.encode(mixed)
-
-            socketManager.udpSocket.sendAudioPacket(
-                encoded, senderId, destAddr, WifiDirectManager.UDP_PORT
-            )
-        }
+        audioPlayer.enqueue(packet.sequence, pcm)
     }
 
     /**
-     * Inject the hub's own mic audio into the mix pipeline.
-     * Decodes and forwards to all spokes (excluding the hub itself).
+     * Send hub's own mic audio to all spokes.
+     * Audio is already opus-encoded by AudioPipeline — forward raw bytes, no transcode.
      */
     fun handleHubMicFrame(encoded: ByteArray, hubRiderId: Int) {
-        val decoder = decoders.getOrPut(hubRiderId) {
-            OpusCodec().also { it.init() }
-        }
-
-        val pcm = decoder.decode(encoded)
-
-        // Send hub's audio to all spokes
         val allPeerIds = peerRegistry.getAllPeerIds()
         for (destId in allPeerIds) {
             if (destId == hubRiderId) continue
             val destPeer = peerRegistry.peers.value[destId] ?: continue
             val destAddr = destPeer.address ?: continue
-
-            val reEncoded = codec.encode(pcm.copyOf())
-            socketManager.udpSocket.sendAudioPacket(
-                reEncoded, hubRiderId, destAddr, WifiDirectManager.UDP_PORT
-            )
+            scope.launch {
+                socketManager.udpSocket.sendAudioPacket(
+                    encoded, hubRiderId, destAddr, WifiDirectManager.UDP_PORT
+                )
+            }
         }
     }
 
@@ -117,7 +104,6 @@ class AudioForwarder(
                     sum += frame[i].toInt()
                 }
             }
-            // Clamp to Short range
             result[i] = sum.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
         }
         return result
@@ -127,7 +113,6 @@ class AudioForwarder(
         forwardJob?.cancel()
         decoders.values.forEach { it.release() }
         decoders.clear()
-        pendingPcm.clear()
         Log.d(TAG, "Forwarder stopped")
     }
 }

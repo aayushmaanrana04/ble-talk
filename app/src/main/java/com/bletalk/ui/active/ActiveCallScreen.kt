@@ -33,9 +33,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.bletalk.ui.theme.Green500
-import com.bletalk.ui.theme.Orange500
-import com.bletalk.ui.theme.Red500
+import com.bletalk.ui.theme.Amber400
+import com.bletalk.ui.theme.Mint400
+import com.bletalk.ui.theme.Rose400
 
 @Composable
 fun ActiveCallScreen(
@@ -57,8 +57,8 @@ fun ActiveCallScreen(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = when (state.mode) {
-                        CallMode.LIVE -> Green500.copy(alpha = 0.2f)
-                        CallMode.DELAYED -> Orange500.copy(alpha = 0.2f)
+                        CallMode.LIVE -> Mint400.copy(alpha = 0.2f)
+                        CallMode.DELAYED -> Amber400.copy(alpha = 0.2f)
                     }
                 )
             ) {
@@ -77,8 +77,8 @@ fun ActiveCallScreen(
                             },
                             style = MaterialTheme.typography.headlineMedium,
                             color = when (state.mode) {
-                                CallMode.LIVE -> Green500
-                                CallMode.DELAYED -> Orange500
+                                CallMode.LIVE -> Mint400
+                                CallMode.DELAYED -> Amber400
                             }
                         )
                         Text(
@@ -165,8 +165,8 @@ fun ActiveCallScreen(
                         .clip(CircleShape)
                         .background(
                             when (state.pttState) {
-                                PttState.RECORDING -> Red500
-                                PttState.SENDING -> Orange500
+                                PttState.RECORDING -> Rose400
+                                PttState.SENDING -> Amber400
                                 else -> MaterialTheme.colorScheme.primary
                             }
                         )
@@ -206,7 +206,7 @@ fun ActiveCallScreen(
                     .fillMaxWidth()
                     .height(56.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Red500
+                    containerColor = Rose400
                 )
             ) {
                 Text(
